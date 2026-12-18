@@ -130,6 +130,7 @@ class HelpFormatter:
 
     indent_increment: int
     width: int
+    max_help_column_width: int
     current_indent: int
     buffer: list[str]
 
@@ -149,6 +150,8 @@ class HelpFormatter:
             if width is None:
                 width = max(min(shutil.get_terminal_size().columns, max_width) - 2, 50)
         self.width = width
+        #: Maximum width of the first column in definition lists.
+        self.max_help_column_width = 30
         self.current_indent = 0
         self.buffer = []
 
@@ -238,14 +241,15 @@ class HelpFormatter:
     def write_dl(
         self,
         rows: cabc.Iterable[tuple[str, str]],
-        col_max: int = 30,
+        col_max: int | None = None,
         col_spacing: int = 2,
     ) -> None:
         """Writes a definition list into the buffer.  This is how options
         and commands are usually formatted.
 
         :param rows: a list of two item tuples for the terms and values.
-        :param col_max: the maximum width of the first column.
+        :param col_max: the maximum width of the first column. Defaults to
+            :attr:`max_help_column_width`.
         :param col_spacing: the number of spaces between the first and
                             second column.
         """
@@ -253,6 +257,9 @@ class HelpFormatter:
         widths = measure_table(rows)
         if len(widths) != 2:
             raise TypeError("Expected two columns for definition list")
+
+        if col_max is None:
+            col_max = self.max_help_column_width
 
         first_col = min(widths[0], col_max) + col_spacing
 

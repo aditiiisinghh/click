@@ -275,6 +275,11 @@ class Context:
                               format things wider than 80 characters by
                               default.  In addition to that, formatters might
                               add some safety mapping on the right.
+    :param max_help_column_width: the maximum width of the option or command
+                                  column in help output. Inherited from the
+                                  parent context, and defaults to 30.
+
+                                  .. versionadded:: 9.0
     :param resilient_parsing: if this flag is enabled then Click will
                               parse without any interactivity or callback
                               invocation.  Default values will also be
@@ -355,6 +360,7 @@ class Context:
     invoked_subcommand: str | None
     terminal_width: int | None
     max_content_width: int | None
+    max_help_column_width: int | None
     allow_extra_args: bool
     allow_interspersed_args: bool
     ignore_unknown_options: bool
@@ -388,6 +394,7 @@ class Context:
         token_normalize_func: t.Callable[[str], str] | None = None,
         color: bool | None = None,
         show_default: bool | None = None,
+        max_help_column_width: int | None = None,
     ) -> None:
         #: the parent context or `None` if none exists.
         self.parent = parent
@@ -445,6 +452,12 @@ class Context:
         #: The maximum width of formatted content (None implies a sensible
         #: default which is 80 for most things).
         self.max_content_width = max_content_width
+
+        if max_help_column_width is None and parent is not None:
+            max_help_column_width = parent.max_help_column_width
+        if max_help_column_width is not None and max_help_column_width < 0:
+            raise ValueError("max_help_column_width must be nonnegative")
+        self.max_help_column_width = max_help_column_width
 
         if allow_extra_args is None:
             allow_extra_args = command.allow_extra_args
@@ -656,9 +669,12 @@ class Context:
         .. versionchanged:: 8.0
             Added the :attr:`formatter_class` attribute.
         """
-        return self.formatter_class(
+        formatter = self.formatter_class(
             width=self.terminal_width, max_width=self.max_content_width
         )
+        if self.max_help_column_width is not None:
+            formatter.max_help_column_width = self.max_help_column_width
+        return formatter
 
     def with_resource(self, context_manager: AbstractContextManager[V]) -> V:
         """Register a resource as if it were used in a ``with``

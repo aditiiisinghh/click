@@ -2,6 +2,9 @@
 
 Unreleased
 
+- Add `max_help_column_width` to {class}`Context` to configure the first
+  column of help tables. {issue}`3933`
+
 - The old parser, deprecated in 8.2, is removed. {meth}`Command.parse_args`
   parses arguments directly. {issue}`2205`
 
