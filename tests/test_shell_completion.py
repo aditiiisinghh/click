@@ -639,3 +639,35 @@ def test_powershell_format_completion_escapes_help():
     # produced by ZshComplete.
     item = CompletionItem("--at")
     assert pc.format_completion(item) == "plain\n--at\n_"
+
+
+@pytest.mark.parametrize(
+    ("words", "index", "expected"),
+    [
+        (r"cli C:\Users\Alice\file", "1", ([], r"C:\Users\Alice\file")),
+        (
+            r"& 'C:\Program Files\cli.exe' C:\Users\Alice\fi",
+            "1",
+            ([], r"C:\Users\Alice\fi"),
+        ),
+        (r'cli "C:\Program Files\file', "1", ([], r"C:\Program Files\file")),
+        (r"cli C:\data\file ", "2", ([r"C:\data\file"], "")),
+    ],
+)
+def test_powershell_completion_preserves_windows_paths(
+    monkeypatch, words, index, expected
+):
+    monkeypatch.setenv("COMP_WORDS", words)
+    monkeypatch.setenv("COMP_CWORD", index)
+    complete = PowerShellComplete(Command("cli"), {}, "cli", "_CLI_COMPLETE")
+    assert complete.get_completion_args() == expected
+
+
+def test_powershell_source_quotes_executable_path():
+    complete = PowerShellComplete(
+        Command("cli"), {}, "C:\\Program Files\\O'Brien\\cli.exe", "_CLI_COMPLETE"
+    )
+    source = complete.source()
+    quoted = "'C:\\Program Files\\O''Brien\\cli.exe'"
+    assert f"-CommandName {quoted}" in source
+    assert f"& {quoted}" in source

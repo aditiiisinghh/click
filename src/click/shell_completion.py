@@ -522,8 +522,29 @@ class PowerShellComplete(ShellComplete):
     name: t.ClassVar[str] = "powershell"
     source_template: t.ClassVar[str] = _SOURCE_POWERSHELL
 
+    def source_vars(self) -> _SourceVarsDict:
+        values = super().source_vars()
+        # PowerShell single-quoted strings preserve spaces in executable paths.
+        values["prog_name"] = "'" + self.prog_name.replace("'", "''") + "'"
+        return values
+
     def get_completion_args(self) -> tuple[list[str], str]:
-        cwords = split_arg_string(os.environ["COMP_WORDS"])
+        import shlex
+
+        # Backslashes are ordinary path characters in PowerShell. Its escape
+        # character is the backtick, unlike the POSIX shell default.
+        lex = shlex.shlex(os.environ["COMP_WORDS"], posix=True)
+        lex.whitespace_split = True
+        lex.commenters = ""
+        lex.escape = "`"
+        cwords: list[str] = []
+        try:
+            cwords.extend(lex)
+        except ValueError:
+            cwords.append(lex.token)
+        # The call operator is part of the AST text, but not CommandElements.
+        if cwords and cwords[0] == "&":
+            cwords.pop(0)
         cword = int(os.environ["COMP_CWORD"])
         args = cwords[1:cword]
 
